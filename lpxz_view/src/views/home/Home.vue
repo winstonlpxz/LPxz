@@ -20,9 +20,12 @@
 		</section>
 		<div class="updates-column" :class="{ 'has-pinned': pinnedArticles.length }">
 			<aside v-if="pinnedArticles.length" class="pinned-articles" aria-label="置顶">
-				<ArticleItem :articleList="pinnedArticles" v-viewer />
+				<ArticleItem :articleList="pinnedArticles" hide-views compact-pinned v-viewer />
 			</aside>
-			<ArticleItem class="latest-articles" :articleList="latestArticles" v-viewer />
+			<section v-if="latestArticles.length" class="latest-articles" aria-labelledby="latest-articles-title">
+				<h2 id="latest-articles-title" class="latest-heading">最新文章</h2>
+				<ArticleItem :articleList="latestArticles" title-tag="h3" hide-views v-viewer />
+			</section>
 			<Pagination :getArticleList="getArticleList" :totalPage="totalPage" />
 		</div>
 	</div>
@@ -295,6 +298,14 @@ export default {
 	padding-top: 0;
 }
 
+.latest-heading {
+	margin: 0 0 16px;
+	color: #475569;
+	font-size: 0.875rem;
+	font-weight: 700;
+	line-height: 1.5;
+}
+
 .pinned-articles {
 	min-width: 0;
 	padding: 4px 24px;
@@ -326,8 +337,12 @@ export default {
 }
 
 @media screen and (max-width: 960px) {
-	.pinned-articles + .latest-articles:not(:empty) {
-		margin-top: 24px;
+	.pinned-articles {
+		padding-inline: 16px;
+	}
+
+	.pinned-articles + .latest-articles {
+		margin-top: 16px;
 	}
 }
 

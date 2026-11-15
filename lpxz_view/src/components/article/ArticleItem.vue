@@ -1,10 +1,11 @@
 <template>
-	<div class="article-feed">
+	<div class="article-feed" :class="{ 'compact-pinned': compactPinned }">
 		<article class="article-update" v-for="item in articleList" :key="item.id">
-			<h2 class="feed-title">
+			<span v-if="compactPinned" class="pinned-label compact-label" aria-hidden="true">置顶</span>
+			<component :is="titleTag" class="feed-title">
 				<button v-if="item.privacy" type="button" @click="toArticle(item)">{{ item.title }}</button>
 				<router-link v-else :to="`/article/${item.id}`">{{ item.title }}</router-link>
-			</h2>
+			</component>
 			<div class="feed-meta">
 				<time :datetime="dateFormat(item.gmtCreate, 'YYYY-MM-DD')">
 					{{ dateFormat(item.gmtCreate, 'YYYY-MM-DD') }}
@@ -14,7 +15,7 @@
 					{{ item.category.name }}
 				</router-link>
 				<span v-if="item.top" class="pinned-label">置顶</span>
-				<span>{{ item.views }} 次浏览</span>
+				<span v-if="!hideViews">{{ item.views }} 次浏览</span>
 			</div>
 			<div v-if="item.description" class="article-description typo"
 				v-body-font="$route.name === 'home' ? item.description : null" v-html="item.description" />
@@ -39,7 +40,10 @@ export default {
 		articleList: {
 			type: Array,
 			required: true
-		}
+		},
+		titleTag: { type: String, default: 'h2' },
+		hideViews: Boolean,
+		compactPinned: Boolean
 	},
 	methods: {
 		toArticle(article) {
@@ -117,6 +121,10 @@ export default {
 	color: #9f1239;
 }
 
+.compact-label {
+	display: none;
+}
+
 .article-description {
 	display: -webkit-box;
 	overflow: hidden;
@@ -141,6 +149,39 @@ export default {
 
 .tag-link::before {
 	content: "#";
+}
+
+@media (max-width: 960px) {
+	.compact-pinned .article-update {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: baseline;
+		gap: 8px;
+		padding-block: 0;
+	}
+
+	.compact-pinned .compact-label {
+		display: inline;
+		font-size: 0.75rem;
+		line-height: 1.6;
+		white-space: nowrap;
+	}
+
+	.compact-pinned .feed-title {
+		font-family: inherit;
+		font-size: 0.9375rem;
+	}
+
+	.compact-pinned .feed-title :is(a, button) {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 44px;
+		max-inline-size: 100%;
+	}
+
+	.compact-pinned :is(.feed-meta, .article-description, .article-tags) {
+		display: none;
+	}
 }
 
 @media (max-width: 767px) {

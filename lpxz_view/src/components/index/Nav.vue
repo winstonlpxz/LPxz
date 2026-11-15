@@ -17,7 +17,7 @@
 					:class="{ 'active': $route.name === 'moments' }">
 					动态
 				</router-link>
-				<router-link v-if="moduleVisible.archive" to="/archives" class="item nav-item"
+				<router-link v-if="moduleVisible.archive" to="/archives" class="item nav-item nav-archive-desktop"
 					:class="{ 'active': $route.name === 'archives' }">
 					归档
 				</router-link>
@@ -29,6 +29,10 @@
 					:class="{ 'active': $route.name === 'about' }">
 					关于
 				</router-link>
+			</nav>
+
+			<nav v-if="moduleVisible.archive" class="nav-archive-mobile" aria-label="归档导航">
+				<router-link to="/archives">归档</router-link>
 			</nav>
 
 			<button ref="searchToggle" class="nav-search-toggle m-mobile-show" type="button"
@@ -72,7 +76,8 @@
 				</div>
 			</div>
 
-			<button class="ui menu icon button nav-toggle m-mobile-show" type="button" :class="{ 'is-open': !mobileHide }"
+			<button v-if="hasMoreMobileLinks" class="ui menu icon button nav-toggle m-mobile-show" type="button"
+				:class="{ 'is-open': !mobileHide }"
 				@click="toggleMenu" :aria-label="mobileHide ? '展开菜单' : '收起菜单'" :aria-expanded="!mobileHide"
 				aria-controls="site-navigation">
 				<i class="sidebar icon" aria-hidden="true"></i>
@@ -117,6 +122,9 @@ export default {
 				friend: !!info && isModuleEnabled(info.friendModuleEnabled),
 				about: !!info && isModuleEnabled(info.aboutModuleEnabled)
 			}
+		},
+		hasMoreMobileLinks() {
+			return this.moduleVisible.moment || this.moduleVisible.friend || this.moduleVisible.about
 		},
 		showResults() {
 			return this.searchOpen && this.queryResult.length > 0
@@ -346,6 +354,9 @@ export default {
 	font-weight: 600;
 }
 
+.nav-archive-mobile {
+	display: none;
+}
 
 
 
@@ -562,6 +573,28 @@ export default {
 		left: 16px;
 	}
 
+	.nav-archive-mobile {
+		display: block;
+	}
+
+	.nav-archive-mobile a {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-block-size: 44px;
+		min-inline-size: 44px;
+		padding-inline: 10px;
+		border-radius: 8px;
+		color: #0f172a;
+		font-size: 14px;
+		white-space: nowrap;
+	}
+
+	.nav-archive-mobile a[aria-current="page"] {
+		background: rgba(14, 165, 233, .12);
+		font-weight: 700;
+	}
+
 	.nav-links,
 	.nav-actions {
 		position: absolute;
@@ -590,6 +623,10 @@ export default {
 		min-height: 44px;
 		padding: 8px 12px;
 		white-space: nowrap;
+	}
+
+	.nav-links :deep(.nav-archive-desktop) {
+		display: none;
 	}
 
 	.nav-actions {
