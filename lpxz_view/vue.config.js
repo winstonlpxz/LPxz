@@ -23,6 +23,7 @@ module.exports = {
 //     at <RouterView>
 //     at <App render=fn<render> >
   chainWebpack: config => {
+    config.plugins.delete('prefetch')
     const stripGoogleFontsLoader = path.resolve(__dirname, 'scripts/strip-google-fonts-import-loader.js')
     const cssRule = config.module.rule('css')
     ;['vue-modules', 'vue', 'normal-modules', 'normal'].forEach(oneOfName => {

@@ -1,5 +1,5 @@
 <template>
-	<div class="article-page">
+	<div v-if="article" class="article-page">
 		<div class="article-header">
 			<div class="article-header-inner">
 				<button class="article-back-btn" type="button" @click="goBack" title="返回上一页">
@@ -42,7 +42,7 @@
 				<Tocbot />
 			</div>
 			<div class="article-body">
-				<div class="typo js-toc-content m-padded-tb-small match-braces rainbow-braces" id="content"
+				<div class="typo js-toc-content m-padded-tb-small match-braces rainbow-braces" id="content" ref="content"
 					v-viewer v-body-font="article.content" :class="{ 'm-big-fontsize': bigFontSize }"
 					v-html="article.content"></div>
 
@@ -90,27 +90,40 @@
 			<div class="article-support-spacer" v-if="hasToc"></div>
 		</div>
 	</div>
+	<section v-else-if="locked" class="article-access">
+		<h1>文章受密码保护</h1>
+		<button type="button" class="ui button" @click="$store.dispatch('openArticlePassword', articleId)">输入密码</button>
+	</section>
+	<p v-else-if="loadError" class="article-access" role="status">{{ loadError }}</p>
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import { getArticleById } from "@/api/article"
-import CommentList from "@/components/comment/CommentList"
 import Tocbot from "@/components/sidebar/Tocbot"
 import { mapState } from "vuex"
 import { SET_FOCUS_MODE, SET_IS_ARTICLE_RENDER_COMPLETE } from '@/store/mutations-types'
 import { dateFormat } from "@/util/dateTimeFormatUtils"
-import MathJax from '@/plugins/MathJax'
-import { getArticleToken } from '@/util/localStorageToken'
+import { enhanceArticle } from '@/plugins/article-media'
+import { getArticleToken, removeArticleToken } from '@/util/localStorageToken'
 import bodyFont from '@/util/body-font'
+import viewer from '@/util/viewer'
+import { ElPopover } from 'element-plus'
+import 'element-plus/es/components/popover/style/css'
+import '@/assets/css/article.css'
+import '@/assets/css/prism-atom-one-light.css'
 
 export default {
 	name: "articleArticle",
-	components: { CommentList, Tocbot },
-	directives: { bodyFont },
+	components: { CommentList: defineAsyncComponent(() => import('@/components/comment/CommentList')), ElPopover, Tocbot },
+	directives: { bodyFont, viewer },
 	data() {
 		return {
-			article: {},
-			bigFontSize: false
+			article: null,
+			bigFontSize: false,
+			locked: false,
+			loadError: '',
+			requestId: 0
 		}
 	},
 	computed: {
@@ -118,63 +131,60 @@ export default {
 			return parseInt(this.$route.params.id)
 		},
 		hasToc() {
-			if (!this.article.content) return false
+			if (!this.article?.content) return false
 			return /<h[1-4](?:\s|>)/i.test(this.article.content)
 		},
-		...mapState(['siteInfo', 'focusMode'])
+		...mapState(['siteInfo', 'focusMode', 'articlePasswordDialogVisible'])
 	},
 	watch: {
-		article() {
-			this.$nextTick(function () {
-				if (!MathJax.isMathjaxConfig) {
-					MathJax.initMathjaxConfig()
-				}
-				MathJax.MathQueue("content")
-			})
+		articleId() {
+			this.getArticle()
+		},
+		articlePasswordDialogVisible(visible) {
+			if (!visible && this.locked && getArticleToken(`article${this.articleId}`)) {
+				this.getArticle()
+			}
 		}
 	},
-	beforeRouteEnter(to, from, next) {
-		next(vm => {
-			vm.$store.commit(SET_IS_ARTICLE_RENDER_COMPLETE, false)
-		})
-	},
-	beforeRouteLeave(to, from, next) {
+	beforeUnmount() {
+		this.requestId++
 		this.$store.commit(SET_FOCUS_MODE, false)
-		window.tocbot?.destroy()
-		next()
-	},
-	beforeRouteUpdate(to, from, next) {
-		if (to.path !== from.path) {
-			this.$store.commit(SET_FOCUS_MODE, false)
-			window.tocbot?.destroy()
-			this.getArticle(to.params.id)
-			this.$store.commit(SET_IS_ARTICLE_RENDER_COMPLETE, false)
-		}
-		next()
+		this.$store.commit(SET_IS_ARTICLE_RENDER_COMPLETE, false)
 	},
 	created() {
 		this.getArticle()
 	},
 	methods: {
 		dateFormat: dateFormat,
-		getArticle(id = this.articleId) {
-			const articleToken = getArticleToken(`article${id}`)
-			const adminToken = getArticleToken('adminToken')
-			const token = adminToken ? adminToken : (articleToken ? articleToken : '')
-			getArticleById(token, id).then(res => {
-				if (res.code === 200) {
-					this.article = res.data
-					document.title = this.article.title + this.siteInfo.webTitleSuffix
-					this.$nextTick(() => {
-						window.Prism?.highlightAll()
-						this.$store.commit(SET_IS_ARTICLE_RENDER_COMPLETE, true)
-					})
+		async getArticle() {
+			const id = this.articleId
+			const requestId = ++this.requestId
+			const tokenKey = `article${id}`
+			const articleToken = getArticleToken(tokenKey)
+			this.article = null
+			this.locked = false
+			this.loadError = ''
+			this.$store.commit(SET_FOCUS_MODE, false)
+			this.$store.commit(SET_IS_ARTICLE_RENDER_COMPLETE, false)
+			try {
+				const { data } = await getArticleById(articleToken || localStorage.getItem('adminToken') || '', id)
+				if (requestId !== this.requestId) return
+				this.article = data
+				document.title = data.title + (this.siteInfo?.webTitleSuffix || '')
+				await this.$nextTick()
+				if (requestId !== this.requestId) return
+				this.$store.commit(SET_IS_ARTICLE_RENDER_COMPLETE, true)
+				enhanceArticle(this.$refs.content)
+			} catch (error) {
+				if (requestId !== this.requestId) return
+				if (error.response?.status === 403) {
+					removeArticleToken(tokenKey)
+					this.locked = true
+					this.$store.dispatch('openArticlePassword', id)
 				} else {
-					this.msgError(res.msg)
+					this.loadError = error.response?.data?.msg || '文章加载失败'
 				}
-			}).catch(() => {
-				this.msgError("请求失败")
-			})
+			}
 		},
 		changeFocusMode() {
 			this.$store.commit(SET_FOCUS_MODE, !this.focusMode)
@@ -189,3 +199,10 @@ export default {
 	}
 }
 </script>
+
+<style scoped>
+.article-access {
+	padding: 32px 20px;
+	text-align: center;
+}
+</style>

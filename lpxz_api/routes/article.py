@@ -1,15 +1,40 @@
 from collections import defaultdict
+from hmac import compare_digest
 
-from flask import request
+from flask import current_app, request
+from itsdangerous import BadData, URLSafeTimedSerializer
 
 from ..core.blueprints import admin_bp, public_bp
 from ..core.db import execute, fetch_all, fetch_one, get_db
 from ..core.response import error, ok
-from ..core.security import require_admin
+from ..core.security import current_user, require_admin
 from ..core.utils import bool_int, get_json, now_text, paginate, render_markdown
 from ..serializers import article_tags, camelize_common_fields, page_result
 
 PRIVATE_ARTICLE_DESCRIPTION = "此文章受密码保护。"
+ARTICLE_ACCESS_SECONDS = 7 * 24 * 60 * 60
+
+
+def article_access_signer(password):
+    # Changing the password invalidates previously issued grants without a database migration.
+    return URLSafeTimedSerializer(
+        current_app.config["SECRET_KEY"],
+        salt=f"lpxz-article-access:{password}",
+    )
+
+
+def can_read_protected_article(row):
+    authorization = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if not authorization:
+        return False
+    try:
+        article_id = article_access_signer(row["password"]).loads(
+            authorization, max_age=ARTICLE_ACCESS_SECONDS
+        )
+    except BadData:
+        user = current_user()
+        return user is not None and user["role"] in ("ROLE_admin", "admin")
+    return article_id == row["id"]
 
 
 def attach_article_flags(row):
@@ -28,9 +53,8 @@ def article_summary(row):
     item = camelize_common_fields(dict(row))
     item["category"] = {"id": item.pop("category_id"), "name": item.pop("category_name")}
     item["top"] = bool(item.pop("is_top"))
-    item["privacy"] = bool(item.get("password"))
+    item["privacy"] = bool(item.pop("password"))
     if item["privacy"]:
-        item["password"] = ""
         item["description"] = PRIVATE_ARTICLE_DESCRIPTION
     else:
         item["description"] = render_markdown(item["description"])
@@ -299,7 +323,9 @@ def article_detail():
     article_id = request.args.get("id")
     row = fetch_one(
         """
-        select a.*, c.id as category_id, c.category_name
+        select a.id, a.title, a.cover, a.content, a.description, a.password, a.views,
+               a.words, a.read_time, a.gmt_create, a.gmt_modified,
+               a.is_recommend, a.is_appreciation, a.is_top, c.id as category_id, c.category_name
         from article a
         left join category c on c.id = a.category_id
         where a.id = ? and a.is_published = 1
@@ -308,29 +334,42 @@ def article_detail():
     )
     if row is None:
         return error("该文章不存在", 404)
+    if row["password"] and not can_read_protected_article(row):
+        return error("请输入受保护文章密码", 403)
     execute("update article set views = views + 1 where id = ?", (article_id,))
     item = camelize_common_fields(dict(row))
+    item.pop("password")
     item["content"] = render_markdown(item["content"])
     item["category"] = {"id": item.pop("category_id"), "name": item.pop("category_name")}
     item["tags"] = article_tags(article_id)
-    item["published"] = bool(item.pop("is_published"))
+    item["published"] = True
     item["recommend"] = bool(item.pop("is_recommend"))
     item["appreciation"] = bool(item.pop("is_appreciation"))
     item["top"] = bool(item.pop("is_top"))
-    return ok(data=item)
+    response = ok(data=item)
+    if row["password"]:
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @public_bp.post("/checkArticlePassword")
 def check_article_password():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error("请求格式错误")
     article_id = data.get("articleId")
-    password = data.get("password", "")
-    row = fetch_one("select password from article where id = ?", (article_id,))
-    if row is None:
+    password = data.get("password")
+    if not isinstance(article_id, (int, str)) or not isinstance(password, str):
+        return error("请求格式错误")
+    row = fetch_one("select id, password from article where id = ? and is_published = 1", (str(article_id),))
+    if row is None or not row["password"]:
         return error("该文章不存在", 404)
-    if row["password"] != password:
+    if not compare_digest(row["password"].encode(), password.encode(errors="surrogatepass")):
         return error("密码错误", 403)
-    return ok("密码正确", str(article_id))
+    token = article_access_signer(row["password"]).dumps(row["id"])
+    response = ok("密码正确", {"token": token, "expiresIn": ARTICLE_ACCESS_SECONDS})
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @public_bp.get("/searchArticle")

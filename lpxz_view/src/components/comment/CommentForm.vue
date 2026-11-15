@@ -6,83 +6,89 @@
 			<el-button class="m-small" size="mini" type="primary" @click="$store.commit(SET_PARENT_COMMENT_ID, -1)" v-show="parentCommentId!==-1">取消回复</el-button>
 		</h3>
 		<el-form :inline="true" :model="commentForm" :rules="formRules" ref="formRef" size="small">
-			<el-input :class="'textarea'" type="textarea" :rows="5" v-model="commentForm.content" placeholder="评论千万条，友善第一条" maxlength="250" show-word-limit :validate-event="false"></el-input>
-			<div class="el-form-item el-form-item--small emoji">
-				<img src="https://fastly.jsdelivr.net/gh/Naccl/article-resource/img/paopao/1.png" @click="showEmojiBox">
-				<div class="mask" v-show="emojiShow" @click="hideEmojiBox"></div>
-				<div class="emoji-box" v-show="emojiShow">
-					<div class="emoji-title">
-						<span>{{ activeEmojiTab === 0 ? 'tv_小电视' : activeEmojiTab === 1 ? '阿鲁' : '泡泡' }}</span>
+			<el-input ref="commentInput" class="textarea" type="textarea" :rows="5" v-model="commentForm.content" placeholder="评论千万条，友善第一条" maxlength="250" show-word-limit :validate-event="false"></el-input>
+			<div class="el-form-item el-form-item--small emoji" @keydown.esc="dismissEmojiWithKeyboard" @focusout="handleEmojiFocusOut">
+				<button ref="emojiToggle" type="button" class="emoji-toggle" aria-label="选择表情"
+					:aria-expanded="emojiShow" :aria-controls="emojiPanelId" @click="toggleEmojiBox">
+					<img :src="emojiGroups[2].items[0].src" alt="">
+				</button>
+				<div v-if="emojiShow" class="mask" aria-hidden="true" @pointerdown.prevent="closeEmojiBox(true)"></div>
+				<div v-show="emojiShow" :id="emojiPanelId" ref="emojiPanel" class="emoji-box" role="group" aria-label="评论表情">
+					<div class="emoji-tabs" role="group" aria-label="表情分类">
+						<button v-for="(group, index) in emojiGroups" :key="group.label" type="button"
+							class="tab-link" :class="{ on: activeEmojiTab === index }"
+							:aria-label="group.label" :aria-pressed="activeEmojiTab === index"
+							@click="activeEmojiTab = index">
+							<img :src="group.items[0].src" alt="">
+						</button>
 					</div>
-					<div class="emoji-wrap" v-show="activeEmojiTab===0">
-						<div class="emoji-list" v-for="(img,index) in tvMapper" :key="index" @click="insertEmoji(img.name)">
-							<img :src="img.src" :title="img.name">
-						</div>
-					</div>
-					<div class="emoji-wrap" v-show="activeEmojiTab===1">
-						<div class="emoji-list" v-for="(img,index) in aruMapper" :key="index" @click="insertEmoji(img.name)">
-							<img :src="img.src" :title="img.name">
-						</div>
-					</div>
-					<div class="emoji-wrap" v-show="activeEmojiTab===2">
-						<div class="emoji-list" v-for="(img,index) in paopaoMapper" :key="index" @click="insertEmoji(img.name)">
-							<img :src="img.src" :title="img.name">
-						</div>
-					</div>
-					<div class="emoji-tabs">
-						<a class="tab-link" :class="{'on':activeEmojiTab===0}" @click="activeEmojiTab=0">
-							<img src="https://fastly.jsdelivr.net/gh/Naccl/article-resource/img/tv/1.png">
-						</a>
-						<a class="tab-link" :class="{'on':activeEmojiTab===1}" @click="activeEmojiTab=1">
-							<img src="https://fastly.jsdelivr.net/gh/Naccl/article-resource/img/aru/1.png">
-						</a>
-						<a class="tab-link" :class="{'on':activeEmojiTab===2}" @click="activeEmojiTab=2">
-							<img src="https://fastly.jsdelivr.net/gh/Naccl/article-resource/img/paopao/1.png">
-						</a>
+					<div v-if="emojiShow" class="emoji-wrap" :key="activeEmojiTab">
+						<button v-for="emoji in emojiGroups[activeEmojiTab].items" :key="emoji.name"
+							type="button" class="emoji-list" :aria-label="emoji.name.slice(emoji.name.indexOf('_') + 1, -1)" @click="insertEmoji(emoji.name)">
+							<img :src="emoji.src" alt="" loading="lazy">
+						</button>
 					</div>
 				</div>
 			</div>
 			<el-form-item prop="nickname">
-				<el-popover ref="nicknamePopover" placement="bottom" trigger="focus" content="输入QQ号将自动拉取昵称和头像"></el-popover>
-				<el-input v-model="commentForm.nickname" placeholder="昵称（必填）" :validate-event="false" v-popover:nicknamePopover>
-					<template v-slot:prefix>
-            <i class="el-input__icon el-icon-user"></i>
-          </template>
-				</el-input>
+				<el-popover placement="bottom" trigger="focus" content="输入QQ号将自动拉取昵称和头像">
+					<template #reference>
+						<el-input v-model="commentForm.nickname" placeholder="昵称（必填）" :validate-event="false">
+							<template v-slot:prefix>
+								<i class="el-input__icon el-icon-user"></i>
+							</template>
+						</el-input>
+					</template>
+				</el-popover>
 			</el-form-item>
 			<el-form-item prop="email">
-				<el-popover ref="emailPopover" placement="bottom" trigger="focus" content="用于接收回复邮件"></el-popover>
-				<el-input v-model="commentForm.email" placeholder="邮箱（必填）" :validate-event="false" v-popover:emailPopover>
-					<template v-slot:prefix>
-            <i class="el-input__icon el-icon-message"></i>
-          </template>
-				</el-input>
+				<el-popover placement="bottom" trigger="focus" content="用于接收回复邮件">
+					<template #reference>
+						<el-input v-model="commentForm.email" placeholder="邮箱（必填）" :validate-event="false">
+							<template v-slot:prefix>
+								<i class="el-input__icon el-icon-message"></i>
+							</template>
+						</el-input>
+					</template>
+				</el-popover>
 			</el-form-item>
 			<el-form-item>
-				<el-popover ref="websitePopover" placement="bottom" trigger="focus" content="可以让我参观一下吗😊"></el-popover>
-				<el-input v-model="commentForm.website" placeholder="https://（可选）" v-popover:websitePopover>
-					<template v-slot:prefix>
-            <i class="el-input__icon el-icon-map-location"></i>
-          </template>
-				</el-input>
+				<el-popover placement="bottom" trigger="focus" content="可以让我参观一下吗😊">
+					<template #reference>
+						<el-input v-model="commentForm.website" placeholder="https://（可选）">
+							<template v-slot:prefix>
+								<i class="el-input__icon el-icon-map-location"></i>
+							</template>
+						</el-input>
+					</template>
+				</el-popover>
 			</el-form-item>
 			<el-form-item label="订阅回复">
 				<el-switch v-model="commentForm.notice"></el-switch>
 			</el-form-item>
 			<el-form-item>
-				<el-button type="primary" size="medium" v-throttle="[postForm,`click`,3000]">发表评论</el-button>
+				<el-button type="primary" size="small" @click="postForm">发表评论</el-button>
 			</el-form-item>
 		</el-form>
 	</div>
 </template>
 
 <script>
+import { ElButton, ElForm, ElFormItem, ElInput, ElPopover, ElSwitch, ElNotification } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/form-item/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/popover/style/css'
+import 'element-plus/es/components/switch/style/css'
+import 'element-plus/es/components/notification/style/css'
 	import {mapState} from 'vuex'
 	import {checkEmail, checkUrl} from "@/common/reg";
 	import {SET_PARENT_COMMENT_ID} from "@/store/mutations-types";
 	import tvMapper from '@/plugins/tvMapper.json'
 	import aruMapper from '@/plugins/aruMapper.json'
 	import paopaoMapper from '@/plugins/paopaoMapper.json'
+	import { getArticleToken } from '@/util/localStorageToken'
 
 	const validateWebsite = (rule, value, callback) => {
 		if (value) {
@@ -91,9 +97,13 @@
 		callback()
 	}
 	export default {
+		components: { ElButton, ElForm, ElFormItem, ElInput, ElPopover, ElSwitch },
 		name: "CommentForm",
 		computed: {
-			...mapState(['parentCommentId', 'commentForm', 'commentQuery'])
+			...mapState(['parentCommentId', 'commentForm', 'commentQuery']),
+			emojiPanelId() {
+				return 'comment-emojis-' + this.parentCommentId
+			}
 		},
 		data() {
 			return {
@@ -114,51 +124,68 @@
 				},
 				emojiShow: false,
 				activeEmojiTab: 0,
-				tvMapper: [],
-				aruMapper: [],
-				paopaoMapper: [],
-				textarea: null,
+				emojiGroups: [
+					{ label: '小电视', items: tvMapper },
+					{ label: '阿鲁', items: aruMapper },
+					{ label: '泡泡', items: paopaoMapper }
+				],
 				start: 0,
 				end: 0,
+				lastSubmitAt: 0
 			}
 		},
-		created() {
-			this.tvMapper = tvMapper
-			this.aruMapper = aruMapper
-			this.paopaoMapper = paopaoMapper
-		},
-		mounted() {
-			this.textarea = document.querySelector('.el-form textarea')
-		},
 		methods: {
-			showEmojiBox() {
-				this.start = this.textarea.selectionStart
-				this.end = this.textarea.selectionEnd
-				this.textarea.focus()
-				this.textarea.setSelectionRange(this.start, this.end)
-				this.emojiShow = !this.emojiShow
+			toggleEmojiBox() {
+				if (this.emojiShow) {
+					this.closeEmojiBox(true)
+					return
+				}
+				const textarea = this.$refs.commentInput.textarea
+				this.start = textarea.selectionStart
+				this.end = textarea.selectionEnd
+				this.emojiShow = true
+				this.$nextTick(() => this.$refs.emojiPanel.querySelector('[aria-pressed="true"]').focus())
 			},
 			insertEmoji(name) {
-				let str = this.commentForm.content
-				this.commentForm.content = str.substring(0, this.start) + name + str.substring(this.end)
-				this.start += name.length
-				this.end = this.start
-				this.textarea.focus()
+				const text = this.commentForm.content
+				const content = text.slice(0, this.start) + name + text.slice(this.end)
+				if (content.length > 250) {
+					ElNotification.warning('插入表情后不能超过 250 字')
+					return
+				}
+				this.commentForm.content = content
+				this.closeEmojiBox()
+				const cursor = this.start + name.length
 				this.$nextTick(() => {
-					this.textarea.setSelectionRange(this.start, this.end)
+					const textarea = this.$refs.commentInput.textarea
+					textarea.focus()
+					textarea.setSelectionRange(cursor, cursor)
 				})
 			},
-			hideEmojiBox() {
+			closeEmojiBox(restoreFocus = false) {
 				this.emojiShow = false
-				this.textarea.focus()
-				this.textarea.setSelectionRange(this.start, this.end)
+				if (restoreFocus) this.$refs.emojiToggle.focus()
+			},
+			dismissEmojiWithKeyboard(event) {
+				if (!this.emojiShow) return
+				event.preventDefault()
+				event.stopPropagation()
+				this.closeEmojiBox(true)
+			},
+			handleEmojiFocusOut(event) {
+				if (this.emojiShow && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+					this.closeEmojiBox()
+				}
 			},
 			postForm() {
+				const now = Date.now()
+				if (now - this.lastSubmitAt < 3000) return
+				this.lastSubmitAt = now
 				const adminToken = window.localStorage.getItem('adminToken')
 				if (adminToken) {
 					//博主登录后，localStorage中会存储token，在后端设置属性，可以不校验昵称、邮箱
 					if (this.commentForm.content === '' || this.commentForm.content.length > 250) {
-						return this.$notify({
+						return ElNotification({
 							title: '评论失败',
 							message: '评论内容有误',
 							type: 'warning'
@@ -167,10 +194,10 @@
 						return this.$store.dispatch('submitCommentForm', adminToken)
 					}
 				}
-				const articleToken = window.localStorage.getItem(`article${this.commentQuery.articleId}`)
+				const articleToken = getArticleToken(`article${this.commentQuery.articleId}`)
 				this.$refs.formRef.validate(valid => {
 					if (!valid || this.commentForm.content === '' || this.commentForm.content.length > 250) {
-						this.$notify({
+						ElNotification({
 							title: '评论失败',
 							message: '请正确填写评论',
 							type: 'warning'
@@ -225,98 +252,79 @@
 		user-select: none;
 	}
 
-	.emoji > img {
+	.emoji button {
+		display: inline-grid;
+		place-items: center;
+		padding: 0;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
 		cursor: pointer;
-		transition: all 0.3s ease-in-out;
-		-webkit-transition: all 0.3s ease-in-out;
-		-moz-transition: all 0.3s ease-in-out;
-		-o-transition: all 0.3s ease-in-out;
 	}
 
-	.emoji > img:hover {
-		transform: rotate(360deg);
-		-webkit-transform: rotate(360deg);
-		-moz-transform: rotate(360deg);
-		-o-transform: rotate(360deg);
+	.emoji button:focus-visible {
+		outline: 2px solid var(--site-link);
+		outline-offset: -2px;
+	}
+
+	.emoji-toggle {
+		min-width: 44px;
+		min-height: 44px;
+	}
+
+	.emoji-toggle img,
+	.emoji-tabs img {
+		width: 22px;
 	}
 
 	.emoji-box {
-		color: #222;
-		overflow: visible;
 		background: #fff;
-		border: 1px solid #E5E9EF;
-		box-shadow: 0 11px 12px 0 rgba(106, 115, 133, 0.3);
+		border: 1px solid #e5e9ef;
+		box-shadow: 0 11px 12px rgba(106, 115, 133, 0.3);
 		border-radius: 8px;
-		width: 340px;
+		width: min(340px, calc(100vw - 48px));
 		position: absolute;
-		top: 40px;
+		top: 100%;
 		z-index: 100;
 	}
 
-	.emoji-box * {
-		box-sizing: content-box;
-	}
-
-	.emoji-box .emoji-title {
-		font-size: 12px;
-		line-height: 16px;
-		margin: 13px 15px 0;
-		color: #757575;
-	}
-
 	.emoji-box .emoji-wrap {
-		margin: 6px 11px 0 11px;
-		height: 185px;
+		max-height: 185px;
+		padding: 4px 8px;
 		overflow: auto;
-		word-break: break-word;
 	}
 
-	.emoji-box .emoji-wrap .emoji-list {
-		height: 33px;
-		color: #111;
-		border-radius: 4px;
-		transition: background 0.2s;
-		display: inline-block;
-		outline: 0;
-		cursor: pointer;
+	.emoji-box .emoji-list,
+	.emoji-tabs .tab-link {
+		width: 40px;
+		min-height: 40px;
 	}
 
-	.emoji-box .emoji-wrap .emoji-list:hover {
-		background-color: #ddd;
-	}
-
-	.emoji-box .emoji-wrap .emoji-list img {
-		margin: 4px;
+	.emoji-box .emoji-list img {
 		width: 25px;
 		height: 25px;
+		object-fit: contain;
 	}
 
-	.emoji-box .emoji-tabs {
-		position: relative;
-		height: 36px;
-		overflow: hidden;
-		background-color: #f4f4f4;
-		border-radius: 0 0 4px 4px;
+	.emoji-tabs {
+		display: flex;
+		gap: 4px;
+		padding: 4px 8px;
+		background: #f4f4f4;
+		border-radius: 8px 8px 0 0;
 	}
 
-	.emoji-box .emoji-tabs .tab-link {
-		cursor: pointer;
-		float: left;
-		padding: 7px 18px;
-		width: 22px;
-		height: 22px;
-	}
-
-	.emoji-box .emoji-tabs .tab-link.on {
-		background-color: #fff;
-	}
-
-	.emoji-box .emoji-tabs .tab-link img {
-		width: 22px;
-	}
-
-	.emoji-box .emoji-tabs .tab-link:hover {
+	.emoji button:hover,
+	.emoji-tabs .tab-link.on {
 		background: #e7e7e7;
+	}
+
+	@media (pointer: coarse) {
+		.emoji-box .emoji-list,
+		.emoji-tabs .tab-link {
+			width: 44px;
+			min-height: 44px;
+		}
 	}
 
 	.mask {

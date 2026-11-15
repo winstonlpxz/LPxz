@@ -23,9 +23,15 @@
 </template>
 
 <script>
+import { ElButton, ElForm, ElFormItem, ElInput } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/form-item/style/css'
+import 'element-plus/es/components/input/style/css'
 	import {login} from "@/api/login";
 
 	export default {
+		components: { ElButton, ElForm, ElFormItem, ElInput },
 		name: "articleLogin",
 		data() {
 			return {

@@ -23,7 +23,8 @@
     "sanitize-html": "^2.7.0",
     "semantic-ui-css": "^2.4.1",
     "semantic-ui-react": "^2.1.1",
-    "v-viewer": "1.5.1",
+    "tocbot": "4.6.0",
+    "viewerjs": "1.11.6",
     "vue": "^3.2.13",
     "vue-router": "^4.0.15",
     "vuex": "^4.0.2"

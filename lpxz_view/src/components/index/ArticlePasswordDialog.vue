@@ -1,70 +1,75 @@
 <template>
 	<!--私密文章密码对话框-->
-	<el-dialog title="请输入受保护文章密码" :width="dialogWidth"
-		v-model="articlePasswordDialogVisible" :lock-scroll="false"
+	<el-dialog title="请输入受保护文章密码" width="min(440px, calc(100vw - 32px))"
+		:model-value="articlePasswordDialogVisible" :lock-scroll="false"
 		:before-close="articlePasswordDialogClosed">
 		<!--内容主体-->
-		<el-form :model="articlePasswordForm" :rules="formRules" ref="formRef" label-width="80px" @submit.prevent>
+		<el-form :model="articlePasswordForm" :rules="formRules" ref="formRef" label-width="80px" @submit.prevent="submitArticlePassword">
 			<el-form-item label="密码：" prop="password">
-				<el-input v-model="articlePasswordForm.password" />
+				<el-input v-model="articlePasswordForm.password" type="password" autocomplete="off" />
 			</el-form-item>
 		</el-form>
 		<!--底部-->
 		<template v-slot:footer>
 			<span>
 				<el-button @click="articlePasswordDialogClosed">取 消</el-button>
-				<el-button type="primary" @click="submitArticlePassword">确 定</el-button>
+				<el-button type="primary" :loading="submitting" @click="submitArticlePassword">确 定</el-button>
 			</span>
 		</template>
 	</el-dialog>
 </template>
 
 <script>
+import { ElButton, ElForm, ElFormItem, ElInput, ElDialog } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/form-item/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/dialog/style/css'
 import { mapState } from "vuex"
 import { SET_ARTICLE_PASSWORD_DIALOG_VISIBLE } from "../../store/mutations-types"
 import { checkArticlePassword } from "@/api/article"
 import { setArticleToken } from '@/util/localStorageToken'
-import isMobile from '@/util/isMobile'
 
 export default {
+	components: { ElButton, ElForm, ElFormItem, ElInput, ElDialog },
 	name: "ArticlePasswordDialog",
 	computed: {
 		...mapState(['articlePasswordDialogVisible', 'articlePasswordForm'])
-	},
-	mounted() {
-		this.dialogWidth = isMobile() ? '90%' : '30%'
 	},
 	data() {
 		return {
 			formRules: {
 				password: [{ required: true, message: '请输入密码', trigger: 'change' }]
 			},
-			dialogWidth: '30%'
+			submitting: false
 		}
 	},
 	methods: {
 		articlePasswordDialogClosed() {
-			this.$refs.formRef.resetFields()
+			this.$refs.formRef?.resetFields()
 			this.$store.commit(SET_ARTICLE_PASSWORD_DIALOG_VISIBLE, false)
 		},
-		submitArticlePassword() {
-			this.$refs.formRef.validate(valid => {
-				if (valid) {
-					checkArticlePassword(this.articlePasswordForm).then(res => {
-						if (res.code === 200) {
-							this.msgSuccess(res.msg)
-							// 设置 localStorage 过期时间，单位为秒
-							setArticleToken(`article${this.articlePasswordForm.articleId}`, res.data, 60 * 60 * 24 * 7)
-							this.$router.push(`/article/${this.articlePasswordForm.articleId}`)
-							this.articlePasswordDialogClosed()
-						} else {
-							this.msgError(res.msg)
-						}
-					}).catch(() => {
-						this.msgError("请求失败")
-					})
+		async submitArticlePassword() {
+			if (this.submitting) return
+			const valid = await this.$refs.formRef.validate().catch(() => false)
+			if (!valid || this.submitting) return
+			const form = this.articlePasswordForm
+			const { articleId, password } = form
+			this.submitting = true
+			try {
+				const res = await checkArticlePassword({ articleId, password })
+				if (!this.articlePasswordDialogVisible || form !== this.articlePasswordForm) return
+				setArticleToken(`article${articleId}`, res.data.token, res.data.expiresIn)
+				this.articlePasswordDialogClosed()
+				await this.$router.push(`/article/${articleId}`)
+			} catch (error) {
+				if (this.articlePasswordDialogVisible && form === this.articlePasswordForm) {
+					this.msgError(error.response?.data?.msg || '请求失败')
 				}
-			})
+			} finally {
+				this.submitting = false
+			}
 		}
 	}
 }

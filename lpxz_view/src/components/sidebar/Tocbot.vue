@@ -1,5 +1,5 @@
 <template>
-	<nav v-show="isArticleRenderComplete && available" class="toc-wrapper" aria-label="本文目录">
+	<nav v-show="isArticleRenderComplete" class="toc-wrapper" aria-label="本文目录">
 		<div class="toc-header m-mobile-hide">
 			<i class="list ul icon" aria-hidden="true"></i>本文目录
 		</div>
@@ -16,11 +16,13 @@
 
 <script>
 import { mapState } from 'vuex'
+import tocbot from 'tocbot'
+import '@/assets/css/tocbot.css'
 
 export default {
 	name: "articleTocbot",
 	data() {
-		return { expanded: false, available: Boolean(window.tocbot) }
+		return { expanded: false }
 	},
 	computed: {
 		...mapState(['isArticleRenderComplete'])
@@ -29,6 +31,9 @@ export default {
 		if (this.isArticleRenderComplete && window.document.querySelector('.js-toc-content')) {
 			this.initTocbot()
 		}
+	},
+	beforeUnmount() {
+		tocbot.destroy()
 	},
 	watch: {
 		isArticleRenderComplete() {
@@ -56,7 +61,7 @@ export default {
 			})
 		},
 		initTocbot() {
-			window.tocbot?.init({
+			tocbot.init({
 				tocSelector: '.js-toc',
 				contentSelector: '.js-toc-content',
 				headingSelector: 'h1,h2,h3,h4',

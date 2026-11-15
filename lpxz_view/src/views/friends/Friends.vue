@@ -86,12 +86,14 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue'
+import viewer from '@/util/viewer'
 import { getData, addViewsByNickname } from "@/api/friend";
-import CommentList from "@/components/comment/CommentList";
 
 export default {
+	directives: { viewer },
 	name: "articleFriends",
-	components: { CommentList },
+	components: { CommentList: defineAsyncComponent(() => import('@/components/comment/CommentList')) },
 	data() {
 		return {
 			friendList: [],

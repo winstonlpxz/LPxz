@@ -24,7 +24,7 @@
 		</div>
 
 		<!--私密文章密码对话框-->
-		<ArticlePasswordDialog />
+		<ArticlePasswordDialog v-if="articlePasswordDialogVisible" />
 
 		<!--回到顶部-->
 		<el-backtop class="backtop-custom" title="返回顶部" aria-label="返回顶部">
@@ -44,14 +44,14 @@ import Introduction from "@/components/sidebar/Introduction";
 import Tags from "@/components/sidebar/Tags";
 import Categories from "@/components/sidebar/Categories";
 import RandomArticle from "@/components/sidebar/RandomArticle";
-import ArticlePasswordDialog from "@/components/index/ArticlePasswordDialog";
+import { defineAsyncComponent } from 'vue'
 import { mapState } from 'vuex'
 import { SAVE_CLIENT_SIZE, SAVE_INTRODUCTION, SAVE_SITE_INFO, RESTORE_COMMENT_FORM } from "@/store/mutations-types";
 import { routeNameToSwitchKey, isModuleEnabled } from '@/util/moduleSwitch'
 
 export default {
 	name: "articleIndex",
-	components: { Header, ArticlePasswordDialog, RandomArticle, Tags, Categories, Nav, Footer, Introduction },
+	components: { Header, ArticlePasswordDialog: defineAsyncComponent(() => import("@/components/index/ArticlePasswordDialog")), RandomArticle, Tags, Categories, Nav, Footer, Introduction },
 	data() {
 		return {
 			siteInfo: {
@@ -66,7 +66,7 @@ export default {
 		}
 	},
 	computed: {
-		...mapState(['focusMode']),
+		...mapState(['focusMode', 'articlePasswordDialogVisible']),
 		topicProps() {
 			const name = this.$route.name
 			return name === 'category' || name === 'tag'

@@ -1,7 +1,7 @@
 <template>
 	<div>
 		<!--content-->
-		<ArticleItem :articleList="articleList" v-viewer />
+		<ArticleItem :articleList="articleList" />
 		<!--分页-->
 		<Pagination :getArticleList="getArticleList" :totalPage="totalPage" />
 	</div>

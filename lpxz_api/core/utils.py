@@ -1,7 +1,31 @@
 from datetime import datetime
 
 import markdown
+import nh3
 from flask import request
+
+
+MARKDOWN_HTML = nh3.Cleaner(
+    tags={
+        "a", "abbr", "b", "blockquote", "br", "caption", "code", "dd", "del", "details",
+        "div", "dl", "dt", "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i",
+        "img", "kbd", "li", "mark", "ol", "p", "pre", "s", "samp", "span", "strong",
+        "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead",
+        "tr", "ul", "var",
+    },
+    attributes={
+        "*": {"id", "class", "title"},
+        "a": {"href"},
+        "img": {"src", "alt", "width", "height", "loading"},
+        "ol": {"start", "reversed"},
+        "li": {"value"},
+        "details": {"open"},
+        "td": {"align", "colspan", "rowspan", "style"},
+        "th": {"align", "colspan", "rowspan", "scope", "style"},
+    },
+    filter_style_properties={"text-align"},
+    url_schemes={"https", "http", "mailto"},
+)
 
 
 def now_text():
@@ -31,11 +55,13 @@ def parse_bool(value):
 
 
 def render_markdown(text):
-    return markdown.markdown(
+    html = markdown.markdown(
         text or "",
-        extensions=["extra", "toc", "sane_lists"],
+        extensions=["extra", "toc", "sane_lists", "pymdownx.arithmatex"],
+        extension_configs={"pymdownx.arithmatex": {"generic": True}},
         output_format="html5",
     )
+    return MARKDOWN_HTML.clean(html)
 
 
 def paginate(page_num, page_size):

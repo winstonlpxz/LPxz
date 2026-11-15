@@ -82,13 +82,15 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue'
+import viewer from '@/util/viewer'
 import { getAbout } from "@/api/about";
-import CommentList from "@/components/comment/CommentList";
 import { mapState } from 'vuex';
 
 export default {
+	directives: { viewer },
 	name: "aboutPage",
-	components: { CommentList },
+	components: { CommentList: defineAsyncComponent(() => import('@/components/comment/CommentList')) },
 	data() {
 		return {
 			about: {

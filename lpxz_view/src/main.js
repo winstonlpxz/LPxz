@@ -10,23 +10,28 @@ import '@fontsource/noto-serif-sc/700.css'
 import './assets/css/fonts.css'
 import './assets/css/base.css'
 import './assets/css/layout.css'
-import './assets/css/article.css'
-import './assets/css/tocbot.css'
 // 阿里icon
 import './assets/css/icon/iconfont.css'
 // typo.css
 import "./assets/css/typo.css";
-import "./assets/css/prism-atom-one-light.css";
 // semantic-ui
-import 'semantic-ui-css/semantic.min.css'
+import 'semantic-ui-css/components/reset.min.css'
+import 'semantic-ui-css/components/site.min.css'
+import 'semantic-ui-css/components/button.min.css'
+import 'semantic-ui-css/components/container.min.css'
+import 'semantic-ui-css/components/icon.min.css'
+import 'semantic-ui-css/components/image.min.css'
+import 'semantic-ui-css/components/list.min.css'
+import 'semantic-ui-css/components/card.min.css'
+import 'semantic-ui-css/components/menu.min.css'
+import 'semantic-ui-css/components/segment.min.css'
+import 'semantic-ui-css/components/item.min.css'
+import 'semantic-ui-css/components/label.min.css'
 // element-plus
-import Element from 'element-plus'
-import 'element-plus/theme-chalk/index.css'
-// moment
-import './util/dateTimeFormatUtils.js'
-// v-viewer
-import 'viewerjs/dist/viewer.css'
-import Viewer from 'v-viewer'
+import { ElBacktop, ElMessage, ElPagination } from 'element-plus'
+import 'element-plus/es/components/backtop/style/css'
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/pagination/style/css'
 // directive
 import './util/directive'
 
@@ -39,25 +44,20 @@ console.log(
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
-const app = createApp(App,
-    {
-        render() {
-            return h => h(App)
-        }
-    });
-app.use(Element)
-app.use(Viewer)
+const app = createApp(App)
+app.component('ElBacktop', ElBacktop)
+app.component('ElPagination', ElPagination)
 
 app.config.globalProperties.msgSuccess = function (msg) {
-    this.$message.success(msg)
+    ElMessage.success(msg)
 }
 
 app.config.globalProperties.msgError = function (msg) {
-    this.$message.error(msg)
+    ElMessage.error(msg)
 }
 
 app.config.globalProperties.msgInfo = function (msg) {
-    this.$message.info(msg);
+    ElMessage.info(msg);
 }
 
 const cubic = value => Math.pow(value, 3);

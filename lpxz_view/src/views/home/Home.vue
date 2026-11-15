@@ -13,18 +13,16 @@
 					<h1>热爱生活，从容面对</h1>
 					<p class="home-summary">Success is not final. Failure is not fatal.<br>It is the courage to continue that counts.</p>
 				</div>
-				<div class="insight-panel portrait-panel" aria-hidden="true">
-					<img class="hero-portrait" src="/img/hero/lpxz-neon-lines.png" alt="">
-				</div>
+				<div class="insight-panel portrait-panel" aria-hidden="true"></div>
 			</div>
 		</section>
 		<div class="updates-column" :class="{ 'has-pinned': pinnedArticles.length }">
 			<aside v-if="pinnedArticles.length" class="pinned-articles" aria-label="置顶">
-				<ArticleItem :articleList="pinnedArticles" hide-views compact-pinned v-viewer />
+				<ArticleItem :articleList="pinnedArticles" hide-views compact-pinned />
 			</aside>
 			<section v-if="latestArticles.length" class="latest-articles" aria-labelledby="latest-articles-title">
 				<h2 id="latest-articles-title" class="latest-heading">最新文章</h2>
-				<ArticleItem :articleList="latestArticles" title-tag="h3" hide-views v-viewer />
+				<ArticleItem :articleList="latestArticles" title-tag="h3" hide-views />
 			</section>
 			<Pagination :getArticleList="getArticleList" :totalPage="totalPage" />
 		</div>
@@ -80,10 +78,6 @@ export default {
 				if (res.code === 200) {
 					this.articleList = res.data.list
 					this.totalPage = res.data.totalPage
-					this.$nextTick(() => {
-						// eslint-disable-next-line no-undef
-						Prism.highlightAll()
-					})
 					this.getArticleListFinish = true
 				} else {
 					this.msgError(res.msg)
@@ -263,16 +257,15 @@ export default {
 	animation: portraitFloat 8s ease-in-out .5s infinite;
 }
 
-.hero-portrait {
-	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
-	object-position: center;
-	opacity: 1;
-	filter: saturate(1.02) contrast(1.03) brightness(1.01);
-	mix-blend-mode: normal;
+@media (min-width: 768px) {
+	.portrait-panel {
+		background: url('../../assets/img/hero/lpxz-neon-lines.png') center / contain no-repeat;
+		background-image: image-set(
+			url('../../assets/img/hero/lpxz-neon-lines-320.webp') 1x,
+			url('../../assets/img/hero/lpxz-neon-lines-640.webp') 2x
+		);
+		filter: saturate(1.02) contrast(1.03) brightness(1.01);
+	}
 }
 
 @keyframes portraitFloat {

@@ -19,6 +19,17 @@ flask --app lpxz_api init-db
 flask --app lpxz_api run --port 8090
 ```
 
+## Protected articles
+
+For a published password-protected article, `GET /api/article?id=<id>` returns
+`403` until the caller sends a valid `Authorization: Bearer <token>` header.
+Send `{"articleId": <id>, "password": "..."}` to `POST /api/checkArticlePassword`
+to get `data.token` and `data.expiresIn` (seconds). The token authorizes only
+that article for seven days. Changing the article password invalidates its
+existing tokens. A signed-in administrator can use their admin token to read
+published articles. Protected content and tokens are sent with `Cache-Control:
+no-store`.
+
 ## Scheduled backup
 
 The API service includes a built-in scheduled job that backs up the SQLite

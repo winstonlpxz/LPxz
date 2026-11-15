@@ -29,3 +29,7 @@ export function setArticleToken(key, token, expires) {
     token = JSON.stringify({ 'val': token, 'expires': new Date().getTime() + expires * 1000 })
     window.localStorage.setItem(key, token)
 }
+
+export function removeArticleToken(key) {
+    window.localStorage.removeItem('lsc_' + key)
+}

@@ -63,10 +63,12 @@
 </template>
 
 <script>
+import viewer from '@/util/viewer'
 import { getMomentListByPageNum } from "@/api/moment";
 import { dateFromNow } from "@/util/dateTimeFormatUtils";
 
 export default {
+	directives: { viewer },
 	name: "articleMoments",
 	data() {
 		return {

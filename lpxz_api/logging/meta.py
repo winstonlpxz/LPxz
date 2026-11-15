@@ -63,6 +63,13 @@ def request_param():
     if request.args:
         parts["query"] = request.args.to_dict(flat=False)
     data = request.get_json(silent=True)
+    if request.endpoint in {
+        "public.check_article_password",
+        "admin.create_article",
+        "admin.update_article",
+        "admin.update_article_visibility",
+    } and isinstance(data, dict):
+        data = {key: value for key, value in data.items() if key != "password"}
     if data:
         parts["body"] = data
     return json.dumps(parts, ensure_ascii=False) if parts else ""

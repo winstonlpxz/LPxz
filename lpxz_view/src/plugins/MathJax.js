@@ -1,48 +1,40 @@
-let isMathjaxConfig = false // 用于标识是否配置
+let mathJax
 
-const initMathjaxConfig = () => {
-    if (!window.MathJax) {
-        return
-    }
-    window.MathJax.Hub.Config({
-        showProcessingMessages: false, // 关闭js加载过程信息
-        messageStyle: 'none', // 不显示信息
-        showMathMenu: false,
-        jax: ['input/TeX', 'output/PreviewHTML'],
-        PreviewHTML: {
-            scale: 120,
-            linebreaks: { automatic: true },
-        },
-        tex2jax: {
-            // '\'不能合理解析，换行需要四个反斜杠，'\\\\'
-            inlineMath: [
-                ['$', '$'],
-                ['\\\\(', '\\\\)'],
-            ],
-            displayMath: [
-                ['$$', '$$'],
-                ['\\\\[', '\\\\]'],
-            ],
-            skipTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'a'],
-            ignoreClass: 'htmlTag|el-tabs|ignore-bracket',
-        },
-        TeX: {
-            equationNumbers: { autoNumber: ['AMS'], useLabelIds: true },
-            extensions: ['AMSmath.js', 'AMSsymbols.js', 'extpfeil.js', 'mhchem.js'],
+function loadMathJax() {
+    if (!mathJax) {
+        window.MathJax = {
+            skipStartupTypeset: true,
+            showProcessingMessages: false,
+            messageStyle: 'none',
+            showMathMenu: false,
+            tex2jax: {
+                inlineMath: [['\\(', '\\)']],
+                displayMath: [['\\[', '\\]']],
+                ignoreClass: '.*',
+                processClass: 'arithmatex'
+            },
+            TeX: {
+                equationNumbers: { autoNumber: 'AMS', useLabelIds: true },
+                extensions: ['AMSmath.js', 'AMSsymbols.js', 'extpfeil.js', 'mhchem.js']
+            },
+            Safe: {
+                allow: { URLs: 'none', classes: 'none', cssIDs: 'none', styles: 'none', require: 'none' }
+            }
         }
-    })
-    isMathjaxConfig = true // 配置完成，改为true
-}
-
-const MathQueue = function (elementId) {
-    if (!window.MathJax) {
-        return
+        mathJax = new Promise((resolve, reject) => {
+            const script = document.createElement('script')
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-AMS_CHTML,Safe'
+            script.onload = () => resolve(window.MathJax.Hub)
+            script.onerror = reject
+            document.head.append(script)
+        }).catch(() => {
+            mathJax = null
+        })
     }
-    window.MathJax.Hub.Queue(["Typeset", window.MathJax.Hub, document.getElementById(elementId)])
+    return mathJax
 }
 
-export default {
-    isMathjaxConfig,
-    initMathjaxConfig,
-    MathQueue
+export async function typesetMath(element) {
+    const hub = await loadMathJax()
+    if (element.isConnected && hub) hub.Queue(['Typeset', hub, element])
 }

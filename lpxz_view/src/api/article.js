@@ -4,9 +4,7 @@ export function getArticleById(token, id) {
 	return axios({
 		url: 'article',
 		method: 'GET',
-		headers: {
-			Authorization: token,
-		},
+		headers: token ? { Authorization: `Bearer ${token}` } : {},
 		params: {
 			id
 		}
