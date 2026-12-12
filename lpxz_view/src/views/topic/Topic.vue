@@ -114,6 +114,8 @@ export default {
 }
 
 .topic-kind {
+	padding-left: 10px;
+	border-left: 4px solid #0784cb;
 	margin: 0 0 6px;
 	color: var(--site-link);
 	font-size: 14px;

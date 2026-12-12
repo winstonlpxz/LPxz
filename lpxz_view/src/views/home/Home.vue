@@ -18,7 +18,8 @@
 		</section>
 		<div class="updates-column" :class="{ 'has-pinned': pinnedArticles.length }">
 			<aside v-if="pinnedArticles.length" class="pinned-articles" aria-label="置顶">
-				<ArticleItem :articleList="pinnedArticles" hide-views compact-pinned />
+				<h2 class="pinned-heading">置顶文章</h2>
+				<ArticleItem title-tag="h3" :articleList="pinnedArticles" hide-views compact-pinned />
 			</aside>
 			<section v-if="latestArticles.length" class="latest-articles" aria-labelledby="latest-articles-title">
 				<h2 id="latest-articles-title" class="latest-heading">最新文章</h2>
@@ -114,8 +115,10 @@ export default {
 
 .home-hero {
 	position: relative;
-	width: min(1440px, calc(100% - 6vw));
-	margin: 0 auto;
+	width: min(1280px, 88vw);
+	margin: 18px auto 0;
+	border-radius: 18px;
+	overflow: hidden;
 }
 
 .hero-bg {
@@ -134,6 +137,7 @@ export default {
 }
 
 .hero-grid {
+	opacity: .45;
 	position: absolute;
 	inset: 0;
 	background-image:
@@ -190,10 +194,10 @@ export default {
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 32px;
-	min-height: 320px;
+	min-height: 258px;
 	width: min(1280px, 88vw);
 	margin: 0 auto;
-	padding: 24px clamp(16px, 2vw, 28px);
+	padding: 14px clamp(20px, 3.1vw, 44px);
 }
 
 .home-copy h1 {
@@ -201,7 +205,7 @@ export default {
 	padding-bottom: .12em;
 	color: #020617;
 	font-family: "Noto Serif SC Home", "Noto Serif SC", serif;
-	font-size: clamp(40px, 4.6vw, 68px);
+	font-size: clamp(36px, 4vw, 56px);
 	font-weight: 900;
 	line-height: 1.08;
 	letter-spacing: 0;
@@ -226,9 +230,9 @@ export default {
 
 .home-summary {
 	max-width: 560px;
-	margin: 20px 0 0;
+	margin: 16px 0 0;
 	color: #475569;
-	font-size: 18px;
+	font-size: 16px;
 	font-weight: 500;
 	line-height: 1.75;
 	letter-spacing: 0;
@@ -243,7 +247,7 @@ export default {
 
 .insight-panel {
 	position: relative;
-	width: clamp(160px, 20vw, 300px);
+	width: clamp(160px, 18vw, 230px);
 	aspect-ratio: 1 / 1;
 	pointer-events: none;
 }
@@ -279,7 +283,7 @@ export default {
 	grid-template-columns: minmax(0, 1fr);
 	align-items: start;
 	width: min(1280px, calc(100% - 12vw));
-	margin: 40px auto 0;
+	margin: 32px auto 0;
 	animation: feedSlideIn .6s ease .6s both;
 }
 
@@ -292,9 +296,11 @@ export default {
 }
 
 .latest-heading {
-	margin: 0 0 16px;
-	color: #475569;
-	font-size: 0.875rem;
+	margin: 0 0 19px;
+	padding-left: 10px;
+	border-left: 4px solid #0784cb;
+	color: #182e46;
+	font-size: 17px;
 	font-weight: 700;
 	line-height: 1.5;
 }
@@ -303,7 +309,15 @@ export default {
 	min-width: 0;
 	padding: 4px 24px;
 	border-radius: 12px;
-	background: #eaf4fc;
+	background: #f1f8ff;
+	border: 1px solid #dcecf9;
+}
+
+.pinned-heading {
+	display: none;
+	margin: 0 0 14px;
+	font-size: 14px;
+	color: var(--site-link);
 }
 
 .pinned-articles :deep(.article-update:last-child) {
@@ -312,20 +326,33 @@ export default {
 
 @media screen and (min-width: 961px) {
 	.updates-column.has-pinned {
-		grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+		grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 340px);
 		column-gap: clamp(32px, 4vw, 56px);
 	}
 
 	.pinned-articles {
 		grid-area: 1 / 2 / span 2;
+		padding: 22px;
 	}
 
-	.latest-articles :deep(.article-update) {
-		padding-block: 32px;
+	.pinned-heading {
+		display: block;
+	}
+
+	.pinned-articles :deep(.article-update:first-child) {
+		padding-top: 0;
+	}
+
+	.pinned-articles :deep(.article-update:last-child) {
+		padding-bottom: 0;
+	}
+
+	.pinned-articles :deep(.feed-title) {
+		font-size: 22px;
 	}
 
 	.latest-articles :deep(.feed-title) {
-		font-size: clamp(24px, 2.35vw, 34px);
+		font-size: clamp(24px, 2vw, 27px);
 	}
 }
 
@@ -356,14 +383,16 @@ export default {
 	}
 
 	.home-hero {
-		width: 100%;
+		width: calc(100% - 32px);
+		margin-top: 12px;
+		border-radius: 14px;
 	}
 
 	.hero-inner {
 		display: block;
 		min-height: auto;
 		width: auto;
-		padding: 40px 20px 36px;
+		padding: 28px 14px;
 	}
 
 	.hero-accent {
@@ -371,7 +400,7 @@ export default {
 	}
 
 	.home-copy h1 {
-		font-size: clamp(32px, 9vw, 38px);
+		font-size: clamp(24px, 7.7vw, 38px);
 		line-height: 1.12;
 		white-space: normal;
 	}

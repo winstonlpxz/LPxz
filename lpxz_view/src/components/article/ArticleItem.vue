@@ -14,7 +14,7 @@
 					:to="{ name: 'category', params: { name: item.category.name } }">
 					{{ item.category.name }}
 				</router-link>
-				<span v-if="item.top" class="pinned-label">置顶</span>
+				<span v-if="item.top && !compactPinned" class="pinned-label">置顶</span>
 				<span v-if="!hideViews">{{ item.views }} 次浏览</span>
 			</div>
 			<div v-if="item.description" class="article-description typo"
@@ -66,7 +66,7 @@ export default {
 	font-family: "Noto Serif SC", serif;
 	font-size: 24px;
 	font-weight: 700;
-	line-height: 1.35;
+	line-height: 1.4;
 	overflow-wrap: anywhere;
 }
 
@@ -145,6 +145,17 @@ export default {
 .article-description :deep(table),
 .article-description :deep(img) {
 	display: none;
+}
+
+.tag-link {
+	padding: 3px 8px;
+	border-radius: 5px;
+	background: #eef6fc;
+	overflow-wrap: anywhere;
+}
+
+.tag-link:is(:hover, :focus-visible) {
+	background: #dcefff;
 }
 
 .tag-link::before {

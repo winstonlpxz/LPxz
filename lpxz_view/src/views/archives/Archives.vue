@@ -234,7 +234,10 @@ export default {
 
 .archives-hero {
 	position: relative;
-	min-height: 280px;
+	width: min(1280px, 88vw);
+	margin: 18px auto 0;
+	border-radius: 18px;
+	min-height: 212px;
 	overflow: hidden;
 	background:
 		linear-gradient(180deg, rgba(240, 249, 255, .96) 0%, rgba(248, 250, 252, .92) 50%, rgba(255, 255, 255, 0) 100%),
@@ -242,6 +245,7 @@ export default {
 }
 
 .hero-bg {
+	border-radius: inherit;
 	position: absolute;
 	inset: 0;
 	z-index: 0;
@@ -257,6 +261,7 @@ export default {
 }
 
 .hero-grid {
+	opacity: .55;
 	position: absolute;
 	inset: 0;
 	background-image:
@@ -301,7 +306,7 @@ export default {
 	z-index: 1;
 	max-width: 960px;
 	margin: 0 auto;
-	padding: 56px 40px 44px;
+	padding: 42px 40px 44px;
 	display: flex;
 	align-items: flex-start;
 	gap: 24px;
@@ -519,7 +524,7 @@ export default {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) 260px;
 	max-width: 1080px;
-	margin: -36px auto 0;
+	margin: 24px auto 0;
 	padding: 0 32px 64px;
 	gap: 16px 32px;
 }
@@ -857,6 +862,9 @@ export default {
 @media screen and (max-width: 767px) {
 	.archives-hero {
 		min-height: auto;
+		width: calc(100% - 32px);
+		margin-top: 12px;
+		border-radius: 14px;
 	}
 
 	.hero-inner {
@@ -887,7 +895,7 @@ export default {
 	.feed-layout {
 		display: flex;
 		flex-direction: column;
-		margin: -12px auto 0;
+		margin: 16px auto 0;
 		padding: 0 16px 48px;
 		gap: 16px;
 	}

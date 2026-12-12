@@ -149,11 +149,15 @@ export default {
 
 .about-hero {
 	position: relative;
-	min-height: 420px;
+	width: min(1280px, 88vw);
+	margin: 18px auto 0;
+	border-radius: 18px;
+	min-height: 360px;
 	overflow: visible;
 }
 
 .hero-bg {
+	border-radius: inherit;
 	position: absolute;
 	inset: 0;
 	z-index: 0;
@@ -169,6 +173,7 @@ export default {
 }
 
 .hero-grid {
+	opacity: .55;
 	position: absolute;
 	inset: 0;
 	background-image:
@@ -357,7 +362,7 @@ export default {
 	z-index: 1;
 	max-width: 1536px;
 	margin: 0 auto;
-	padding: 92px 80px 72px;
+	padding: 56px 60px 72px;
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -617,6 +622,9 @@ export default {
 
 	.about-hero {
 		min-height: auto;
+		width: calc(100% - 32px);
+		margin-top: 12px;
+		border-radius: 14px;
 	}
 
 	.hero-inner {
