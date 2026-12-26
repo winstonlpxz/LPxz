@@ -115,10 +115,9 @@ export default {
 
 .home-hero {
 	position: relative;
-	width: min(1280px, 88vw);
-	margin: 18px auto 0;
-	border-radius: 18px;
-	overflow: hidden;
+	width: 100%;
+	margin: 0;
+	overflow: clip;
 }
 
 .hero-bg {
@@ -195,9 +194,9 @@ export default {
 	align-items: center;
 	gap: 32px;
 	min-height: 258px;
-	width: min(1280px, 88vw);
+	width: min(1280px, calc(100% - 12vw));
 	margin: 0 auto;
-	padding: 14px clamp(20px, 3.1vw, 44px);
+	padding: 14px 0;
 }
 
 .home-copy h1 {
@@ -382,17 +381,11 @@ export default {
 		padding: 0 0 64px;
 	}
 
-	.home-hero {
-		width: calc(100% - 32px);
-		margin-top: 12px;
-		border-radius: 14px;
-	}
-
 	.hero-inner {
 		display: block;
 		min-height: auto;
 		width: auto;
-		padding: 28px 14px;
+		padding: 28px 20px;
 	}
 
 	.hero-accent {
