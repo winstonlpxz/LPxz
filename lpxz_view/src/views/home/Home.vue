@@ -114,9 +114,12 @@ export default {
 }
 
 .home-hero {
+	--hero-fade-tail: 48px;
 	position: relative;
+	z-index: 0;
 	width: 100%;
-	margin: 0;
+	margin: 0 0 calc(-1 * var(--hero-fade-tail));
+	padding-bottom: var(--hero-fade-tail);
 	overflow: clip;
 }
 
@@ -124,7 +127,18 @@ export default {
 	position: absolute;
 	inset: 0;
 	z-index: 0;
-	overflow: hidden;
+	overflow: clip;
+	pointer-events: none;
+	mask-image: linear-gradient(
+		180deg,
+		#000 0%,
+		#000 56%,
+		rgba(0, 0, 0, .86) 66%,
+		rgba(0, 0, 0, .56) 77%,
+		rgba(0, 0, 0, .24) 88%,
+		rgba(0, 0, 0, .06) 95%,
+		transparent 100%
+	);
 }
 
 .hero-gradient {
@@ -277,6 +291,8 @@ export default {
 }
 
 .updates-column {
+	position: relative;
+	z-index: 1;
 	scroll-margin-top: 72px;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -379,6 +395,10 @@ export default {
 @media screen and (max-width: 767px) {
 	.home-feed {
 		padding: 0 0 64px;
+	}
+
+	.home-hero {
+		--hero-fade-tail: 36px;
 	}
 
 	.hero-inner {
